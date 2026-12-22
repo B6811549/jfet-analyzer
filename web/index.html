@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="ENG29 2121 Lab 06 — Interactive FET Bias &amp; Q-Point Analyzer (N-channel JFET, d-MOSFET, e-MOSFET; EE01–EE09)">
+<title>FET Bias &amp; Q-Point Analyzer — ENG29 2121 Lab 06</title>
+<style>
+:root{
+  --bg:#eef3f8; --surface:#fff; --surface-2:#f7fafc; --ink:#12263a; --muted:#5b7083;
+  --line:#d8e2ec; --line-strong:#b8c8d8; --navy:#0b2a43; --navy-2:#10405f; --teal:#0b7c74;
+  --teal-soft:#e5f4f2; --amber:#a95607; --amber-soft:#fff6e8; --red:#b42318; --red-soft:#fef0ee;
+  --green:#087443; --green-soft:#e7f6ee; --blue:#1d4ed8; --blue-soft:#edf3ff;
+  --shadow:0 10px 28px rgba(14,42,66,.07); --radius:16px;
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  --sans:"Noto Sans Thai","Segoe UI",Tahoma,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:linear-gradient(180deg,#e9f0f6 0,#f3f7fb 320px,#f3f7fb 100%);color:var(--ink);font:14px/1.65 var(--sans)}
+button,select,input{font:inherit}
+.topbar{background:linear-gradient(135deg,#08243a 0,#0d3956 55%,#0a4b4d 120%);color:#fff;padding:22px 0 24px;border-bottom:4px solid #1f9d90}
+.topbar-inner{max-width:1480px;margin:0 auto;padding:0 22px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:15px;min-width:0}
+.brand-mark{width:54px;height:54px;border-radius:14px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;flex:none}
+.brand h1{font-size:clamp(1.25rem,2.2vw,1.72rem);line-height:1.25;margin:0;letter-spacing:-.01em}
+.brand p{margin:4px 0 0;color:#bfe3df;font-size:.84rem;line-height:1.45}
+.header-chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);font-size:.78rem;font-weight:600;color:#eaf7f6;white-space:nowrap}
+.chip.accent{background:#b8f0e5;color:#083b39;border-color:transparent}
+main{max-width:1480px;margin:0 auto;padding:18px 22px 34px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.card-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 12px}
+.card-title h2,.card-title h3{margin:0;color:var(--navy);line-height:1.35}
+.card-title h2{font-size:1.03rem}
+.card-title h3{font-size:1rem}
+.card-sub{font-size:.78rem;color:var(--muted);margin-top:2px}
+.presets-card{padding:14px 16px;margin-bottom:16px}
+.presets-head{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+.presets-head h2{margin:0;font-size:.94rem;color:var(--navy)}
+.presets-head span{font-size:.77rem;color:var(--muted)}
+.preset-bar{display:flex;gap:8px;flex-wrap:wrap}
+.preset-btn{appearance:none;border:1px solid var(--line-strong);background:#fbfdff;color:var(--ink);border-radius:10px;padding:7px 11px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s;text-align:left}
+.preset-btn:hover{border-color:var(--teal);background:#f2fbf9}
+.preset-btn:focus-visible{outline:3px solid rgba(11,124,116,.35);outline-offset:2px}
+.preset-btn.is-active{background:var(--teal);border-color:var(--teal);color:#fff;box-shadow:0 5px 14px rgba(11,124,116,.22)}
+.preset-code{font-family:var(--mono);font-weight:700;font-size:.78rem;letter-spacing:.02em}
+.preset-name{font-size:.76rem;opacity:.9;white-space:nowrap}
+.preset-btn:not(.is-active) .preset-code{color:var(--teal)}
+.dashboard{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;align-items:start}
+.control-panel{padding:18px 17px}
+@media(min-width:1120px){.control-panel{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto;scrollbar-width:thin}}
+.panel-section{margin:0 0 16px}
+.panel-section:last-child{margin-bottom:0}
+.panel-section + .panel-section{padding-top:15px;border-top:1px solid var(--line)}
+.section-kicker{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--navy);font-weight:750;font-size:.89rem}
+.section-num{width:22px;height:22px;border-radius:7px;background:var(--teal-soft);color:var(--teal);display:grid;place-items:center;font-family:var(--mono);font-size:.72rem;font-weight:700;flex:none}
+.field-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 10px}
+.field{min-width:0}
+.field.is-hidden{display:none!important}
+.field label{display:block;font-size:.76rem;font-weight:650;color:#2a465d;margin-bottom:4px;line-height:1.35}
+.field label .lbl-en{color:var(--muted);font-weight:500}
+.input-wrap{position:relative}
+.input-wrap input{width:100%;height:38px;border:1px solid var(--line-strong);border-radius:9px;background:#fbfdff;color:var(--ink);padding:0 50px 0 10px;font-family:var(--mono);font-size:.88rem;font-weight:600;transition:border-color .15s,box-shadow .15s,background .15s}
+.input-wrap input:hover{border-color:#8ea9be}
+.input-wrap input:focus{outline:none;border-color:var(--teal);background:#fff;box-shadow:0 0 0 3px rgba(11,124,116,.14)}
+.input-wrap input.invalid{border-color:var(--red);background:var(--red-soft);box-shadow:0 0 0 3px rgba(180,35,24,.12)}
+.input-wrap .unit{position:absolute;right:1px;top:1px;bottom:1px;display:flex;align-items:center;padding:0 8px;border-left:1px solid var(--line);border-radius:0 8px 8px 0;background:#f1f6fa;color:#49657b;font-size:.72rem;font-weight:700;pointer-events:none;white-space:nowrap}
+.input-wrap.wide-unit input{padding-right:74px}
+.field select{width:100%;height:40px;border:1px solid var(--line-strong);border-radius:9px;background:#fbfdff;color:var(--ink);padding:0 30px 0 10px;font-size:.86rem;font-weight:600}
+.field select:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(11,124,116,.14)}
+.field + .field.full-row{margin-top:10px}
+.field.full-row{grid-column:1/-1}
+.topology-note{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--teal-soft);border:1px solid #bfe5df;color:#15534f;font-size:.77rem;line-height:1.55}
+.topology-note b{color:#0a4b47}
+.hint-note{font-size:.72rem;color:var(--muted);margin:9px 0 0;line-height:1.5}
+.main-col{min-width:0;display:flex;flex-direction:column;gap:16px}
+.top-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:16px;align-items:stretch}
+.results-card,.schematic-card{min-width:0;display:flex;flex-direction:column}
+.result-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.case-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.case-code{font-family:var(--mono);font-size:.76rem;font-weight:700;background:var(--navy);color:#fff;padding:3px 8px;border-radius:7px;letter-spacing:.02em}
+.case-name{font-weight:750;color:var(--navy);font-size:1rem;line-height:1.35}
+.status-wrap{text-align:right}
+.status-badge{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;font-size:.79rem;font-weight:750;border:1px solid transparent;line-height:1.3}
+.status-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.status-valid{background:var(--green-soft);color:var(--green);border-color:#b9e3ca}
+.status-cutoff{background:var(--blue-soft);color:var(--blue);border-color:#c7d7fb}
+.status-warning{background:var(--amber-soft);color:var(--amber);border-color:#f0d3a5}
+.status-invalid{background:var(--red-soft);color:var(--red);border-color:#f2c3bd}
+.status-sub{font-size:.7rem;color:var(--muted);margin-top:3px}
+.status-messages{margin:0 0 12px;padding:10px 12px;border-radius:10px;font-size:.78rem;line-height:1.55;border:1px solid var(--line);background:var(--surface-2)}
+.status-messages.is-valid{background:var(--green-soft);border-color:#bfe4cf;color:#145c38}
+.status-messages.is-cutoff{background:var(--blue-soft);border-color:#c9d9fb;color:#1e3f9e}
+.status-messages.is-warning{background:var(--amber-soft);border-color:#efd2a4;color:#7a4005}
+.status-messages.is-invalid{background:var(--red-soft);border-color:#f0c0ba;color:#8f1d14}
+.status-messages ul{margin:0;padding-left:1.2em}
+.status-messages li{margin:2px 0}
+.kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:12px}
+.kpi{border:1px solid var(--line);border-radius:12px;background:#fbfdff;padding:10px 11px;min-width:0}
+.kpi.primary{background:linear-gradient(180deg,#f1faf8,#fbfefd);border-color:#bfe2dc}
+.kpi-label{font-size:.7rem;color:var(--muted);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-value{display:flex;align-items:baseline;gap:4px;margin-top:1px;min-width:0}
+.kpi-value .num{font-family:var(--mono);font-weight:750;color:var(--navy);font-size:clamp(1.02rem,1.75vw,1.38rem);line-height:1.25;overflow:hidden;text-overflow:ellipsis}
+.kpi.secondary .kpi-value .num{font-size:clamp(.92rem,1.5vw,1.12rem)}
+.kpi-value .u{font-size:.7rem;color:var(--muted);font-weight:650;flex:none}
+.eq-box{border:1px solid var(--line);border-radius:12px;background:#f8fbfd;padding:10px 12px;display:grid;gap:8px}
+.eq-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px;align-items:baseline}
+.eq-tag{font-size:.68rem;font-weight:750;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.eq-formula{font-family:var(--mono);font-size:.79rem;line-height:1.65;color:#183b54;overflow-wrap:anywhere}
+.eq-formula sub{font-size:.7em}
+.steps-card{padding:16px 18px}
+.steps-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.step-item{border:1px solid var(--line);border-radius:11px;background:#fbfdff;padding:10px 12px;min-width:0}
+.step-label{font-size:.72rem;font-weight:750;color:var(--teal);margin-bottom:4px;letter-spacing:.01em}
+.step-body{font-family:var(--mono);font-size:.77rem;line-height:1.72;color:#1c3b53;overflow-wrap:anywhere}
+.step-body sub{font-size:.72em}
+.schematic-wrap{border:1px solid var(--line);border-radius:12px;background:#f8fbfd;padding:6px;flex:1;display:flex;align-items:center;justify-content:center;min-height:310px}
+.schematic-svg{display:block;width:100%;height:auto;max-width:620px}
+.schematic-meta{font-size:.74rem;color:var(--muted);margin-top:9px;font-family:var(--mono);line-height:1.55}
+.charts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.chart-card{min-width:0;display:flex;flex-direction:column}
+.chart-wrap{position:relative;border:1px solid var(--line);border-radius:12px;background:#fbfdff;padding:6px;min-height:330px;display:flex;align-items:center;justify-content:center}
+.chart-svg{display:block;width:100%;height:auto}
+.chart-svg text{font-family:var(--sans)}
+.chart-empty{text-align:center;color:var(--muted);font-size:.82rem;padding:30px 14px;line-height:1.6}
+.chart-empty b{display:block;color:var(--red);font-size:.9rem;margin-bottom:4px}
+.chart-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:9px;font-size:.72rem;color:var(--muted);align-items:center}
+.legend-item{display:inline-flex;align-items:center;gap:6px}
+.swatch{width:20px;height:0;border-top:3px solid var(--teal);display:inline-block}
+.swatch.bias{border-top:3px dashed var(--amber)}
+.swatch.load{border-top:3px solid var(--blue)}
+.swatch.q{width:10px;height:10px;border:2px solid #fff;border-radius:50%;background:#dc2626;box-shadow:0 0 0 1px #dc2626}
+.chart-meta{margin-top:7px;font-size:.72rem;color:var(--muted);line-height:1.55}
+.chart-meta code{font-family:var(--mono);color:#31536c;background:#edf4f9;border-radius:4px;padding:1px 4px}
+.notes-card{font-size:.78rem;color:var(--muted);line-height:1.65}
+.notes-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.note-tile{border:1px solid var(--line);border-radius:11px;background:#fbfdff;padding:10px 12px}
+.note-tile b{display:block;color:var(--navy);font-size:.79rem;margin-bottom:2px}
+.footer{max-width:1480px;margin:0 auto;padding:0 22px 26px;color:var(--muted);font-size:.74rem;text-align:center}
+@media(max-width:1180px){
+  .dashboard{grid-template-columns:320px minmax(0,1fr)}
+  .top-grid{grid-template-columns:1fr}
+}
+@media(max-width:920px){
+  .dashboard{grid-template-columns:1fr}
+  .charts-grid{grid-template-columns:1fr}
+  .notes-grid{grid-template-columns:1fr}
+  .steps-list{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  .topbar{padding:17px 0 18px}
+  .topbar-inner,main,.footer{padding-left:13px;padding-right:13px}
+  .card{padding:14px;border-radius:14px}
+  .preset-btn{padding:6px 9px}
+  .preset-name{font-size:.72rem}
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .eq-row{grid-template-columns:1fr;gap:1px}
+  .status-wrap{text-align:left}
+  .header-chips{justify-content:flex-start}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="#bff4ea" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 6v10M12 24v10M12 10c8 3 8 17 0 20M20 20h6M26 15v10M26 20h8"/>
+          <path d="M6 16l6 4-6 4"/>
+        </svg>
+      </div>
+      <div>
+        <h1>FET Bias &amp; Q-Point Analyzer</h1>
+        <p>ENG29 2121 · Lab 06 — N-channel JFET / d-MOSFET / e-MOSFET · DC Bias EE01–EE09</p>
+      </div>
+    </div>
+    <div class="header-chips">
+      <span class="chip accent">Interactive DC Analysis</span>
+      <span class="chip">สมการจริง + กราฟสด</span>
+      <span class="chip">V · kΩ · mA · mA/V²</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="card presets-card" aria-label="Preset ตัวอย่าง Lab 06">
+    <div class="presets-head">
+      <h2>Preset ตัวอย่างตามใบงาน Lab 06 (EE01–EE09)</h2>
+      <span>กดเพื่อโหลดค่าอ้างอิง — แก้ไขค่าใดก็ได้แล้วผล/กราฟอัปเดตทันที</span>
+    </div>
+    <div class="preset-bar" id="presetBar"></div>
+  </section>
+
+  <div class="dashboard">
+    <aside class="card control-panel" aria-label="แผงกำหนดค่าอุปกรณ์และวงจร">
+      <div class="panel-section">
+        <div class="section-kicker"><span class="section-num">1</span>เลือกอุปกรณ์และวงจรไบอัส</div>
+        <div class="field full-row" style="margin-bottom:10px">
+          <label for="familySelect">ชนิด FET <span class="lbl-en">(N-channel)</span></label>
+          <select id="familySelect">
+            <option value="JFET">JFET — Junction FET</option>
+            <option value="dMOS">d-MOSFET — Depletion MOSFET</option>
+            <option value="eMOS">e-MOSFET — Enhancement MOSFET</option>
+          </select>
+        </div>
+        <div class="field full-row">
+          <label for="biasSelect">วงจรไบอัส <span class="lbl-en">(Bias Topology)</span></label>
+          <select id="biasSelect"></select>
+        </div>
+        <div class="topology-note" id="topologyNote"></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-kicker"><span class="section-num">2</span>พารามิเตอร์วงจร</div>
+        <div class="field-row">
+          <div class="field" id="wrap-vdd">
+            <label for="vdd">V<sub>DD</sub> <span class="lbl-en">(Supply)</span></label>
+            <div class="input-wrap"><input id="vdd" data-param type="number" step="any" inputmode="decimal" value="15"><span class="unit">V</span></div>
+          </div>
+          <div class="field" id="wrap-rd">
+            <label for="rd">R<sub>D</sub> <span class="lbl-en">(Drain)</span></label>
+            <div class="input-wrap"><input id="rd" data-param type="number" step="any" inputmode="decimal" value="2"><span class="unit">kΩ</span></div>
+          </div>
+          <div class="field" id="wrap-rs">
+            <label for="rs">R<sub>S</sub> <span class="lbl-en">(Source)</span></label>
+            <div class="input-wrap"><input id="rs" data-param type="number" step="any" inputmode="decimal" value="1"><span class="unit">kΩ</span></div>
+          </div>
+          <div class="field" id="wrap-vg">
+            <label for="vg">V<sub>G</sub> <span class="lbl-en">(Gate Bias Supply)</span></label>
+            <div class="input-wrap"><input id="vg" data-param type="number" step="any" inputmode="decimal" value="-2"><span class="unit">V</span></div>
+          </div>
+          <div class="field" id="wrap-rg">
+            <label for="rg"><span id="rgLabel">R<sub>G</sub></span> <span class="lbl-en">(Ideal I<sub>G</sub>=0)</span></label>
+            <div class="input-wrap"><input id="rg" data-param type="number" step="any" inputmode="decimal" value="1"><span class="unit">MΩ</span></div>
+          </div>
+          <div class="field" id="wrap-r1">
+            <label for="r1">R<sub>1</sub> <span class="lbl-en">(Divider Upper)</span></label>
+            <div class="input-wrap"><input id="r1" data-param type="number" step="any" inputmode="decimal" value="400"><span class="unit">kΩ</span></div>
+          </div>
+          <div class="field" id="wrap-r2">
+            <label for="r2">R<sub>2</sub> <span class="lbl-en">(Divider Lower)</span></label>
+            <div class="input-wrap"><input id="r2" data-param type="number" step="any" inputmode="decimal" value="100"><span class="unit">kΩ</span></div>
+          </div>
+        </div>
+        <p class="hint-note" id="paramNote"></p>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-kicker"><span class="section-num">3</span>พารามิเตอร์อุปกรณ์ FET</div>
+        <div class="field-row">
+          <div class="field" id="wrap-idss">
+            <label for="idss">I<sub>DSS</sub> <span class="lbl-en">(V<sub>GS</sub>=0)</span></label>
+            <div class="input-wrap"><input id="idss" data-param type="number" step="any" inputmode="decimal" value="8"><span class="unit">mA</span></div>
+          </div>
+          <div class="field" id="wrap-vp">
+            <label for="vp">V<sub>P</sub> = V<sub>GS(off)</sub> <span class="lbl-en">(&lt; 0)</span></label>
+            <div class="input-wrap"><input id="vp" data-param type="number" step="any" inputmode="decimal" value="-4"><span class="unit">V</span></div>
+          </div>
+          <div class="field" id="wrap-vt">
+            <label for="vt">V<sub>T</sub> <span class="lbl-en">(Threshold, &gt; 0)</span></label>
+            <div class="input-wrap"><input id="vt" data-param type="number" step="any" inputmode="decimal" value="2"><span class="unit">V</span></div>
+          </div>
+          <div class="field" id="wrap-k">
+            <label for="k">K <span class="lbl-en">(Conduction)</span></label>
+            <div class="input-wrap wide-unit"><input id="k" data-param type="number" step="any" inputmode="decimal" value="1"><span class="unit">mA/V²</span></div>
+          </div>
+        </div>
+        <p class="hint-note" id="deviceNote"></p>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <div class="top-grid">
+        <section class="card results-card" aria-labelledby="resultsHeading">
+          <div class="result-head">
+            <div>
+              <div class="card-sub" id="resultsHeading">ผลการวิเคราะห์ DC Q-Point</div>
+              <div class="case-line" style="margin-top:4px">
+                <span class="case-code" id="caseCode">EE02</span>
+                <span class="case-name" id="caseName">JFET · Self-Bias</span>
+              </div>
+            </div>
+            <div class="status-wrap" aria-live="polite">
+              <span class="status-badge status-valid" id="statusBadge">VALID (Saturation)</span>
+              <div class="status-sub" id="statusSub"></div>
+            </div>
+          </div>
+          <div class="status-messages is-valid" id="statusMessages"></div>
+          <div class="kpi-grid" aria-label="ค่า Q-point และแรงดันโหนด">
+            <div class="kpi primary"><div class="kpi-label">I<sub>DQ</sub> — Drain Current</div><div class="kpi-value"><span class="num" id="kpiId">—</span><span class="u">mA</span></div></div>
+            <div class="kpi primary"><div class="kpi-label">V<sub>GSQ</sub> — Gate–Source</div><div class="kpi-value"><span class="num" id="kpiVgs">—</span><span class="u">V</span></div></div>
+            <div class="kpi primary"><div class="kpi-label">V<sub>DSQ</sub> — Drain–Source</div><div class="kpi-value"><span class="num" id="kpiVds">—</span><span class="u">V</span></div></div>
+            <div class="kpi secondary"><div class="kpi-label">V<sub>G</sub> — Gate Voltage</div><div class="kpi-value"><span class="num" id="kpiVg">—</span><span class="u">V</span></div></div>
+            <div class="kpi secondary"><div class="kpi-label">V<sub>S</sub> — Source Voltage</div><div class="kpi-value"><span class="num" id="kpiVs">—</span><span class="u">V</span></div></div>
+            <div class="kpi secondary"><div class="kpi-label">V<sub>D</sub> — Drain Voltage</div><div class="kpi-value"><span class="num" id="kpiVd">—</span><span class="u">V</span></div></div>
+          </div>
+          <div class="eq-box" aria-label="สมการที่ใช้">
+            <div class="eq-row"><div class="eq-tag">Device Eq.</div><div class="eq-formula" id="eqDevice"></div></div>
+            <div class="eq-row"><div class="eq-tag">Bias Relation</div><div class="eq-formula" id="eqBias"></div></div>
+          </div>
+        </section>
+
+        <section class="card schematic-card" aria-labelledby="schematicHeading">
+          <div class="card-title">
+            <div>
+              <h3 id="schematicHeading">วงจรไบอัส DC</h3>
+              <div class="card-sub">แผนภาพ تغییرตามชนิด FET และวงจรที่เลือก (ขา G / D / S)</div>
+            </div>
+          </div>
+          <div class="schematic-wrap" id="schematicWrap"></div>
+          <div class="schematic-meta" id="schematicMeta"></div>
+        </section>
+      </div>
+
+      <section class="card steps-card" aria-labelledby="stepsHeading">
+        <div class="card-title">
+          <div>
+            <h3 id="stepsHeading">สมการและขั้นตอนการแทนค่า</h3>
+            <div class="card-sub">Bias relation → Device equation → เลือกรากทางกายภาพ → แรงดันโหนด → ตรวจ Operating Region</div>
+          </div>
+        </div>
+        <ol class="steps-list" id="steps"></ol>
+      </section>
+
+      <div class="charts-grid">
+        <section class="card chart-card" aria-labelledby="chartAHeading">
+          <div class="card-title">
+            <div>
+              <h3 id="chartAHeading">Graph A · Device Transfer Curve + Bias Line</h3>
+              <div class="card-sub">I<sub>D</sub> (mA) vs V<sub>GS</sub> (V) — จุดตัดคือ Q-Point</div>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chartTransfer"></div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="swatch"></span>Device Transfer</span>
+            <span class="legend-item"><span class="swatch bias"></span>Bias Relation Line</span>
+            <span class="legend-item"><span class="swatch q"></span>Q-Point</span>
+          </div>
+          <div class="chart-meta" id="transferMeta"></div>
+        </section>
+
+        <section class="card chart-card" aria-labelledby="chartBHeading">
+          <div class="card-title">
+            <div>
+              <h3 id="chartBHeading">Graph B · DC Drain Load Line</h3>
+              <div class="card-sub">I<sub>D</sub> (mA) vs V<sub>DS</sub> (V) — Q-Point อยู่บนเส้นโหลด</div>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chartLoad"></div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="swatch load"></span>Drain Load Line</span>
+            <span class="legend-item"><span class="swatch q"></span>Q-Point (V<sub>DSQ</sub>, I<sub>DQ</sub>)</span>
+          </div>
+          <div class="chart-meta" id="loadMeta"></div>
+        </section>
+      </div>
+
+      <section class="card notes-card" aria-label="ข้อกำหนดแบบจำลอง">
+        <div class="card-title"><div><h3>ข้อกำหนดแบบจำลองและหน่วยอ้างอิง</h3></div></div>
+        <div class="notes-grid">
+          <div class="note-tile"><b>JFET / d-MOSFET</b>Shockley: I<sub>D</sub> = I<sub>DSS</sub>(1 − V<sub>GS</sub>/V<sub>P</sub>)² โดย I<sub>DSS</sub> &gt; 0 และ V<sub>P</sub> &lt; 0; Cutoff เมื่อ V<sub>GS</sub> ≤ V<sub>P</sub></div>
+          <div class="note-tile"><b>e-MOSFET</b>Square-law: I<sub>D</sub> = K(V<sub>GS</sub> − V<sub>T</sub>)² เมื่อ V<sub>GS</sub> &gt; V<sub>T</sub>; Cutoff เมื่อ V<sub>GS</sub> ≤ V<sub>T</sub>; K มีหน่วย mA/V²</div>
+          <div class="note-tile"><b>Saturation &amp; Node Voltages</b>JFET/d-MOS: V<sub>DS</sub> ≥ V<sub>GS</sub> − V<sub>P</sub>; e-MOS: V<sub>DS</sub> ≥ V<sub>GS</sub> − V<sub>T</sub>; V<sub>S</sub> = I<sub>D</sub>R<sub>S</sub>, V<sub>D</sub> = V<sub>DD</sub> − I<sub>D</sub>R<sub>D</sub></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="footer">ENG29 2121 · Lab 06 · N-channel FET DC Bias &amp; Q-Point Analyzer — ค่าทั้งหมดอ้างอิงกราวด์ (0 V), หน่วย V / kΩ / mA / mA/V²</footer>
+
+<script>
+(function(){
+'use strict';
+
+const CASES = {
+  EE01:{family:'JFET',bias:'fixed',name:'JFET Fixed Bias',short:'JFET Fixed',p:{VDD:15,RD:2,RS:0,VG:-2,RG:1,R1:400,R2:100,IDSS:8,VP:-4,VT:2,K:1}},
+  EE02:{family:'JFET',bias:'self',name:'JFET Self-Bias',short:'JFET Self',p:{VDD:15,RD:2,RS:1,VG:0,RG:1,R1:400,R2:100,IDSS:8,VP:-4,VT:2,K:1}},
+  EE03:{family:'JFET',bias:'divider',name:'JFET Voltage-Divider Bias',short:'JFET Divider',p:{VDD:15,RD:1,RS:1,VG:0,RG:1,R1:400,R2:100,IDSS:8,VP:-4,VT:2,K:1}},
+  EE04:{family:'dMOS',bias:'fixed',name:'d-MOSFET Fixed Bias',short:'d-MOS Fixed',p:{VDD:15,RD:0.5,RS:0,VG:1,RG:1,R1:400,R2:100,IDSS:8,VP:-4,VT:2,K:1}},
+  EE05:{family:'dMOS',bias:'self',name:'d-MOSFET Self-Bias',short:'d-MOS Self',p:{VDD:15,RD:2,RS:1,VG:0,RG:1,R1:400,R2:100,IDSS:8,VP:-4,VT:2,K:1}},
+  EE06:{family:'dMOS',bias:'divider',name:'d-MOSFET Voltage-Divider Bias',short:'d-MOS Divider',p:{VDD:15,RD:0.5,RS:0.2,VG:0,RG:1,R1:400,R2:100,IDSS:8,VP:-4,VT:2,K:1}},
+  EE07:{family:'eMOS',bias:'fixed',name:'e-MOSFET Fixed Bias',short:'e-MOS Fixed',p:{VDD:15,RD:2,RS:0,VG:4,RG:1,R1:200,R2:100,IDSS:8,VP:-4,VT:2,K:1}},
+  EE08:{family:'eMOS',bias:'divider',name:'e-MOSFET Voltage-Divider Bias',short:'e-MOS Divider',p:{VDD:15,RD:2,RS:0.5,VG:0,RG:1,R1:200,R2:100,IDSS:8,VP:-4,VT:2,K:0.5}},
+  EE09:{family:'eMOS',bias:'feedback',name:'e-MOSFET Drain-to-Gate Feedback Bias',short:'e-MOS Feedback',p:{VDD:12,RD:2,RS:0,VG:0,RG:10,R1:200,R2:100,IDSS:8,VP:-4,VT:2,K:1}}
+};
+const FAMILIES = {
+  JFET:{label:'JFET',full:'JFET (N-channel)',biases:['fixed','self','divider']},
+  dMOS:{label:'d-MOSFET',full:'d-MOSFET (N-channel, Depletion)',biases:['fixed','self','divider']},
+  eMOS:{label:'e-MOSFET',full:'e-MOSFET (N-channel, Enhancement)',biases:['fixed','divider','feedback']}
+};
+const BIAS_LABEL = {
+  fixed:'Fixed Bias', self:'Self-Bias', divider:'Voltage-Divider Bias', feedback:'Drain-to-Gate Feedback Bias'
+};
+const PARAM_IDS = ['vdd','rd','rs','vg','rg','r1','r2','idss','vp','vt','k'];
+const $ = id => document.getElementById(id);
+
+function caseIdFor(family,bias){
+  for(const k of Object.keys(CASES)){ if(CASES[k].family===family && CASES[k].bias===bias) return k; }
+  return 'EE01';
+}
+function fmt(x,d){
+  d = (d===undefined) ? 3 : d;
+  if(!Number.isFinite(x)) return '—';
+  if(Math.abs(x) < 0.5*Math.pow(10,-d)) x = 0;
+  let s = x.toFixed(d);
+  if(/^-0(\.0+)?$/.test(s)) s = s.slice(1);
+  return s;
+}
+function fmtNum(x){ return String(Number(Number(x).toPrecision(12))); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function buildPresetButtons(){
+  const bar = $('presetBar');
+  bar.innerHTML = '';
+  Object.keys(CASES).forEach(id => {
+    const c = CASES[id];
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'preset-btn'; b.dataset.case = id;
+    b.innerHTML = '<span class="preset-code">'+id+'</span><span class="preset-name">'+esc(c.short)+'</span>';
+    b.title = c.name;
+    b.addEventListener('click', () => applyPreset(id));
+    bar.appendChild(b);
+  });
+}
+function updateBiasOptions(family, selected){
+  const sel = $('biasSelect');
+  sel.innerHTML = '';
+  FAMILIES[family].biases.forEach(b => {
+    const o = document.createElement('option');
+    o.value = b; o.textContent = BIAS_LABEL[b];
+    sel.appendChild(o);
+  });
+  if(selected && FAMILIES[family].biases.includes(selected)) sel.value = selected;
+}
+function syncTopologyUI(){
+  const family = $('familySelect').value;
+  const bias = $('biasSelect').value;
+  const show = (id,on) => $(id).classList.toggle('is-hidden', !on);
+  const isDivider = bias==='divider';
+  const isSelf = bias==='self';
+  const isFixed = bias==='fixed';
+  const isFeedback = bias==='feedback';
+  show('wrap-rs', isSelf || isDivider);
+  show('wrap-vg', isFixed);
+  show('wrap-rg', isSelf || isFeedback);
+  show('wrap-r1', isDivider);
+  show('wrap-r2', isDivider);
+  const isE = family==='eMOS';
+  show('wrap-idss', !isE);
+  show('wrap-vp', !isE);
+  show('wrap-vt', isE);
+  show('wrap-k', isE);
+  $('rgLabel').innerHTML = isFeedback ? 'R<sub>G</sub> <span class="lbl-en">(Drain→Gate)</span>' : 'R<sub>G</sub> <span class="lbl-en">(Gate→GND)</span>';
+
+  const topologyText = {
+    fixed: isE
+      ? '<b>Fixed Bias:</b> Gate ได้รับไบอัสคงที่ V<sub>G</sub> และ Source ต่อกราวด์ (R<sub>S</sub> = 0) → V<sub>GS</sub> = V<sub>G</sub>; ต้องมี V<sub>GS</sub> &gt; V<sub>T</sub> จึงนำกระแส'
+      : '<b>Fixed Bias:</b> Gate ได้รับไบอัสคงที่ V<sub>G</sub> และ Source ต่อกราวด์ (R<sub>S</sub> = 0) → V<sub>GS</sub> = V<sub>G</sub>',
+    self: '<b>Self-Bias:</b> Gate อ้างกราวด์ผ่าน R<sub>G</sub> (I<sub>G</sub> = 0) และ Source มี R<sub>S</sub> ป้อนกลับ → V<sub>GS</sub> = −I<sub>D</sub>R<sub>S</sub>',
+    divider: '<b>Voltage-Divider Bias:</b> R<sub>1</sub>, R<sub>2</sub> แบ่งแรงดันจาก V<sub>DD</sub> ให้ V<sub>G</sub> = V<sub>DD</sub>·R<sub>2</sub>/(R<sub>1</sub>+R<sub>2</sub>) และ V<sub>GS</sub> = V<sub>G</sub> − I<sub>D</sub>R<sub>S</sub>',
+    feedback: '<b>Drain-to-Gate Feedback:</b> Gate ต่อกับ Drain ผ่าน R<sub>G</sub> (I<sub>G</sub> = 0), Source กราวด์ (R<sub>S</sub> = 0) → V<sub>G</sub> = V<sub>D</sub> = V<sub>DD</sub> − I<sub>D</sub>R<sub>D</sub> และ V<sub>GS</sub> = V<sub>G</sub>'
+  };
+  $('topologyNote').innerHTML = topologyText[bias];
+
+  let pnote = 'I<sub>G</sub> = 0 ในอุดมคติ: R<sub>G</sub> จึงไม่มีผลต่อ DC Q-point';
+  if(isFixed) pnote = 'Fixed Bias ใช้ Source ต่อกราวด์ (R<sub>S</sub> = 0 kΩ) — ไม่มี R<sub>S</sub> ในสมการ';
+  if(isFeedback) pnote = 'Feedback Bias ใช้ R<sub>G</sub> เชื่อม Drain→Gate และ R<sub>S</sub> = 0 kΩ; ค่า R<sub>G</sub> ไม่มีผลต่อ DC (I<sub>G</sub> = 0)';
+  if(isDivider) pnote = 'R<sub>1</sub>, R<sub>2</sub> เป็นตัวแบ่งแรงดันที่ Gate (กระแส Gate = 0); R<sub>S</sub> ≥ 0 kΩ (ใส่ 0 ได้)';
+  $('paramNote').innerHTML = pnote;
+
+  $('deviceNote').innerHTML = isE
+    ? 'e-MOSFET: V<sub>T</sub> &gt; 0 V และ K &gt; 0 mA/V² — สมการ I<sub>D</sub> = K(V<sub>GS</sub> − V<sub>T</sub>)²'
+    : 'JFET / d-MOSFET: I<sub>DSS</sub> &gt; 0 mA และ V<sub>P</sub> = V<sub>GS(off)</sub> &lt; 0 V — สมการ Shockley';
+}
+function applyPreset(id){
+  const c = CASES[id]; if(!c) return;
+  $('familySelect').value = c.family;
+  updateBiasOptions(c.family, c.bias);
+  PARAM_IDS.forEach(pid => { $(pid).value = fmtNum(c.p[pid.toUpperCase()]); });
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    const on = b.dataset.case === id;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  syncTopologyUI();
+  renderAll();
+}
+
+function readInputs(family,bias){
+  const errors = [];
+  const get = (id,label,kind,limitText) => {
+    const el = $(id); const raw = el.value.trim();
+    if(raw === ''){ errors.push({id,msg:label+' : ต้องกรอกค่า'}); return NaN; }
+    const v = Number(raw);
+    if(!Number.isFinite(v)){ errors.push({id,msg:label+' : ต้องเป็นตัวเลขที่ถูกต้อง'}); return NaN; }
+    if(Math.abs(v) > 1e6){ errors.push({id,msg:label+' : ค่ามากเกินขอบเขตที่คำนวณได้ (|ค่า| ≤ 1,000,000)'}); return NaN; }
+    if(kind === 'gt0' && !(v > 0)){ errors.push({id,msg:label+' : ต้องมากกว่า 0 '+limitText}); return NaN; }
+    if(kind === 'gte0' && !(v >= 0)){ errors.push({id,msg:label+' : ต้องมากกว่าหรือเท่ากับ 0 '+limitText}); return NaN; }
+    if(kind === 'lt0' && !(v < 0)){ errors.push({id,msg:label+' : ต้องเป็นค่าลบ (< 0 '+limitText+') และห้ามเป็น 0'}); return NaN; }
+    return v;
+  };
+  const VDD = get('vdd','V_DD','gt0','V');
+  const RD = get('rd','R_D','gt0','kΩ');
+  let RS = 0, VG = 0, RG = 0, R1 = 0, R2 = 0, IDSS = 0, VP = -1, VT = 0, K = 0;
+  if(bias === 'self') RS = get('rs','R_S','gt0','kΩ');
+  if(bias === 'divider') RS = get('rs','R_S','gte0','kΩ');
+  if(bias === 'fixed') VG = get('vg','V_G','any','V');
+  if(bias === 'self' || bias === 'feedback') RG = get('rg','R_G','gt0','MΩ');
+  if(bias === 'divider'){ R1 = get('r1','R_1','gt0','kΩ'); R2 = get('r2','R_2','gt0','kΩ'); }
+  if(family === 'eMOS'){
+    VT = get('vt','V_T','gt0','V');
+    K = get('k','K','gt0','mA/V²');
+  } else {
+    IDSS = get('idss','I_DSS','gt0','mA');
+    VP = get('vp','V_P','lt0','V');
+  }
+  if(errors.length) return {ok:false, errors};
+  return {ok:true, state:{family,bias,VDD,RD,RS,VG,RG,R1,R2,IDSS,VP,VT,K}};
+}
+function markInvalidFields(errors){
+  document.querySelectorAll('input[data-param]').forEach(el => {
+    el.classList.remove('invalid'); el.removeAttribute('aria-invalid');
+  });
+  errors.forEach(e => {
+    if(!e.id) return;
+    const el = $(e.id);
+    if(el){ el.classList.add('invalid'); el.setAttribute('aria-invalid','true'); }
+  });
+}
+
+function quadraticRoots(a,b,c){
+  if(Math.abs(a) < 1e-15){
+    if(Math.abs(b) < 1e-15) return [];
+    return [-c/b];
+  }
+  const disc = b*b - 4*a*c;
+  if(disc < -1e-10) return [];
+  const sd = Math.sqrt(Math.max(0,disc));
+  if(sd === 0) return [-b/(2*a)];
+  const q = -0.5*(b + (b >= 0 ? 1 : -1)*sd);
+  const r1 = q/a;
+  const r2 = (Math.abs(q) > 1e-15) ? c/q : r1;
+  return [r1,r2].sort((x,y) => x-y);
+}
+const SUB = {D:'<sub>D</sub>',GS:'<sub>GS</sub>',DS:'<sub>DS</sub>',G:'<sub>G</sub>',S:'<sub>S</sub>',DD:'<sub>DD</sub>',SS:'<sub>SS</sub>',T:'<sub>T</sub>',P:'<sub>P</sub>',Q:'<sub>Q</sub>',1:'<sub>1</sub>',2:'<sub>2</sub>',R:'<sub>R</sub>'};
+
+function compute(s){
+  const {family,bias,VDD,RD,RS,VG,RG,R1,R2,IDSS,VP,VT,K} = s;
+  const isE = family === 'eMOS';
+  let A, B, VGdiv = null;
+  if(bias === 'fixed'){ A = VG; B = 0; }
+  else if(bias === 'self'){ A = 0; B = RS; }
+  else if(bias === 'divider'){ VGdiv = VDD * R2 / (R1 + R2); A = VGdiv; B = RS; }
+  else { A = VDD; B = RD; } // feedback: VGS = VDD - ID*RD; gate tied to drain
+
+  let VGS = 0, ID = 0, cutoff = false, isQuadratic = false;
+  let roots = [], rootReason = '', rootNote = '';
+
+  if(!isE){
+    if(B === 0){
+      VGS = A;
+      if(VGS <= VP){ cutoff = true; ID = 0; }
+      else { ID = IDSS * Math.pow(1 - VGS/VP, 2); }
+      rootNote = 'Fixed Bias กำหนด V<sub>GS</sub> = V<sub>G</sub> = ' + fmt(VGS) + ' V โดยตรง (Source grounded, R<sub>S</sub> = 0)';
+    } else {
+      isQuadratic = true;
+      const a = IDSS*B, b = VP*VP - 2*IDSS*B*VP, c = IDSS*B*VP*VP - VP*VP*A;
+      roots = quadraticRoots(a,b,c);
+      const feas = roots.filter(r => Number.isFinite(r) && r >= VP - 1e-8 && r <= A + 1e-8 && (A - r)/B >= -1e-8);
+      if(!feas.length){
+        const shockAt = r => IDSS*Math.pow(1 - r/VP, 2);
+        const cand = roots.filter(r => Number.isFinite(r));
+        if(!cand.length) throw new Error('ไม่สามารถแก้สมการ Shockley กับ Bias Line ได้');
+        VGS = cand.reduce((best,r) => Math.abs(shockAt(r) - (A-r)/B) < Math.abs(shockAt(best) - (A-best)/B) ? r : best, cand[0]);
+      } else {
+        VGS = feas[0];
+      }
+      const shock = IDSS * Math.pow(1 - VGS/VP, 2);
+      if(VGS <= VP + 1e-12 && shock <= 1e-12){ cutoff = true; ID = 0; }
+      else { ID = Math.max(0, shock); }
+      if(!Number.isFinite(ID) || !Number.isFinite(VGS)) throw new Error('ผลคำนวณไม่เป็นจำนวนจำกัด');
+      rootReason = 'ต้องมี V<sub>GS</sub> ≥ V<sub>P</sub> = ' + fmt(VP) + ' V และ I<sub>D</sub> ≥ 0';
+      rootNote = 'สมการกำลังสองให้ V<sub>GS</sub> = ' + roots.filter(Number.isFinite).map(r => fmt(r) + ' V').join(' หรือ ') + '<br>' + rootReason + ' → เลือก V<sub>GS</sub> = ' + fmt(VGS) + ' V (Physical Root)';
+    }
+  } else {
+    if(B === 0){
+      VGS = A;
+      if(VGS <= VT){ cutoff = true; ID = 0; }
+      else { ID = K * Math.pow(VGS - VT, 2); }
+      rootNote = 'Fixed Bias กำหนด V<sub>GS</sub> = V<sub>G</sub> = ' + fmt(VGS) + ' V โดยตรง (Source grounded, R<sub>S</sub> = 0)';
+    } else if(A <= VT){
+      cutoff = true; ID = 0; VGS = A;
+      rootNote = 'ตรวจ V<sub>G</sub> (หรือ V<sub>DD</sub> ที่ Feedback) = ' + fmt(A) + ' V ≤ V<sub>T</sub> = ' + fmt(VT) + ' V → Cutoff (I<sub>D</sub> = 0) ไม่ต้องแก้สมการกำลังสอง';
+    } else {
+      isQuadratic = true;
+      const a = K*B, b = 1 - 2*K*B*VT, c = K*B*VT*VT - A;
+      roots = quadraticRoots(a,b,c);
+      const feas = roots.filter(r => Number.isFinite(r) && r > VT + 1e-9 && r <= A + 1e-8 && K*Math.pow(r-VT,2) >= -1e-8);
+      if(!feas.length){
+        const cand = roots.filter(r => Number.isFinite(r) && r > VT);
+        if(!cand.length) throw new Error('ไม่สามารถแก้สมการ Square-law กับ Bias Line ได้');
+        VGS = cand[0];
+      } else {
+        VGS = feas[0];
+      }
+      ID = Math.max(0, K * Math.pow(VGS - VT, 2));
+      if(!Number.isFinite(ID) || !Number.isFinite(VGS)) throw new Error('ผลคำนวณไม่เป็นจำนวนจำกัด');
+      rootReason = 'ต้องมี V<sub>GS</sub> &gt; V<sub>T</sub> = ' + fmt(VT) + ' V และ I<sub>D</sub> ≥ 0';
+      rootNote = 'สมการกำลังสองให้ V<sub>GS</sub> = ' + roots.filter(Number.isFinite).map(r => fmt(r) + ' V').join(' หรือ ') + '<br>' + rootReason + ' → เลือก V<sub>GS</sub> = ' + fmt(VGS) + ' V (Physical Root)';
+    }
+  }
+
+  // Node voltages and bias-line relation check
+  let VS = 0, VD = 0, VDS = 0, VGnode = 0;
+  if(cutoff){
+    ID = 0; VGS = A;
+    VS = 0; VD = VDD; VDS = VDD;
+    if(bias === 'feedback') VGnode = VD;
+    else if(bias === 'self') VGnode = 0;
+    else if(bias === 'divider') VGnode = VGdiv;
+    else VGnode = VG;
+  } else {
+    VS = ID * RS;
+    VD = VDD - ID * RD;
+    VDS = VD - VS;
+    if(bias === 'feedback') VGnode = VD;
+    else if(bias === 'self') VGnode = 0;
+    else if(bias === 'divider') VGnode = VGdiv;
+    else VGnode = VG;
+  }
+
+  const overName = isE ? 'V_T' : 'V_P';
+  const overHtml = isE ? 'V<sub>T</sub>' : 'V<sub>P</sub>';
+  const overVal = isE ? VT : VP;
+  const overdrive = VGS - overVal;
+  const warnings = [], tags = [];
+  let status, statusText, statusSub;
+
+  if(cutoff){
+    status = 'cutoff'; statusText = 'CUTOFF'; statusSub = 'I_D = 0 mA';
+  } else {
+    if(family === 'JFET' && VGS > 1e-9){
+      warnings.push('JFET ทำงานที่ V<sub>GS</sub> = ' + fmt(VGS) + ' V &gt; 0 V — Gate–Channel Diode อยู่ใน Forward Bias สมการ Shockley ใช้ยืนยัน Q-point นี้ไม่ได้');
+      tags.push('Forward Gate Bias');
+    }
+    if(VDS < -1e-9){
+      warnings.push('V<sub>DS</sub> = ' + fmt(VDS) + ' V &lt; 0 V — Non-physical / Outside Saturation (แรงดัน Drain–Source กลับขั้ว)');
+      tags.push('Non-physical');
+    } else if(VDS < overdrive - 1e-8){
+      warnings.push('V<sub>DS</sub> = ' + fmt(VDS) + ' V &lt; V<sub>GS</sub> − ' + overName + ' = ' + fmt(overdrive) + ' V → Outside Saturation (Linear/Triode region)');
+      tags.push('Outside Saturation');
+    }
+    if(warnings.length){ status = 'warning'; statusText = 'WARNING'; statusSub = tags.join(' · '); }
+    else { status = 'valid'; statusText = 'VALID (Saturation)'; statusSub = 'Operating region ถูกต้อง'; }
+  }
+
+  const deviceEq = isE
+    ? 'I<sub>D</sub> = K (V<sub>GS</sub> − V<sub>T</sub>)<sup>2</sup> เมื่อ V<sub>GS</sub> &gt; V<sub>T</sub>; I<sub>D</sub> = 0 เมื่อ V<sub>GS</sub> ≤ V<sub>T</sub>'
+    : 'I<sub>D</sub> = I<sub>DSS</sub> (1 − V<sub>GS</sub> / V<sub>P</sub>)<sup>2</sup> เมื่อ V<sub>GS</sub> ≥ V<sub>P</sub>; I<sub>D</sub> = 0 เมื่อ V<sub>GS</sub> ≤ V<sub>P</sub>';
+  const biasEqMap = {
+    fixed:'V<sub>GS</sub> = V<sub>G</sub> (Source grounded, R<sub>S</sub> = 0)',
+    self:'V<sub>GS</sub> = −I<sub>D</sub> R<sub>S</sub> (V<sub>G</sub> = 0, R<sub>G</sub> ไม่มีผลต่อ DC)',
+    divider:'V<sub>G</sub> = V<sub>DD</sub> · R<sub>2</sub> / (R<sub>1</sub> + R<sub>2</sub>); V<sub>GS</sub> = V<sub>G</sub> − I<sub>D</sub> R<sub>S</sub>',
+    feedback:'V<sub>G</sub> = V<sub>D</sub> = V<sub>DD</sub> − I<sub>D</sub> R<sub>D</sub>; V<sub>GS</sub> = V<sub>G</sub> (R<sub>S</sub> = 0)'
+  };
+  const biasEq = biasEqMap[bias];
+
+  // Step-by-step substitution
+  let stepBias = '';
+  if(bias === 'fixed'){
+    stepBias = 'V<sub>GS</sub> = V<sub>G</sub> = ' + fmt(VG) + ' V &nbsp;(Source grounded, R<sub>S</sub> = 0 kΩ)';
+  } else if(bias === 'self'){
+    stepBias = 'V<sub>GS</sub> = 0 − I<sub>D</sub>R<sub>S</sub> = −I<sub>D</sub> × ' + fmt(RS) + ' kΩ<br>แทน I<sub>D</sub> = ' + fmt(ID) + ' mA → V<sub>GS</sub> = −(' + fmt(ID) + ' mA)(' + fmt(RS) + ' kΩ) = ' + fmt(VGS) + ' V';
+  } else if(bias === 'divider'){
+    stepBias = 'V<sub>G</sub> = V<sub>DD</sub> × R<sub>2</sub>/(R<sub>1</sub>+R<sub>2</sub>) = ' + fmt(VDD) + ' V × ' + fmt(R2) + ' kΩ / (' + fmt(R1) + ' kΩ + ' + fmt(R2) + ' kΩ) = ' + fmt(VGdiv) + ' V<br>V<sub>GS</sub> = V<sub>G</sub> − I<sub>D</sub>R<sub>S</sub> = ' + fmt(VGdiv) + ' V − (' + fmt(ID) + ' mA)(' + fmt(RS) + ' kΩ) = ' + fmt(VGS) + ' V';
+  } else {
+    stepBias = 'V<sub>G</sub> = V<sub>D</sub> = V<sub>DD</sub> − I<sub>D</sub>R<sub>D</sub> = ' + fmt(VDD) + ' V − (' + fmt(ID) + ' mA)(' + fmt(RD) + ' kΩ) = ' + fmt(VD) + ' V<br>V<sub>GS</sub> = V<sub>G</sub> = ' + fmt(VGS) + ' V &nbsp;(R<sub>S</sub> = 0)';
+  }
+
+  let stepDevice = '';
+  if(isE){
+    if(cutoff) stepDevice = 'V<sub>GS</sub> = ' + fmt(VGS) + ' V ≤ V<sub>T</sub> = ' + fmt(VT) + ' V → Cutoff: I<sub>D</sub> = 0 mA';
+    else stepDevice = 'I<sub>D</sub> = K(V<sub>GS</sub> − V<sub>T</sub>)² = ' + fmt(K) + ' mA/V² × (' + fmt(VGS) + ' V − ' + fmt(VT) + ' V)² = ' + fmt(ID) + ' mA';
+  } else {
+    if(cutoff) stepDevice = 'V<sub>GS</sub> = ' + fmt(VGS) + ' V ≤ V<sub>P</sub> = ' + fmt(VP) + ' V → Cutoff: I<sub>D</sub> = 0 mA';
+    else stepDevice = 'I<sub>D</sub> = I<sub>DSS</sub>(1 − V<sub>GS</sub>/V<sub>P</sub>)² = ' + fmt(IDSS) + ' mA × (1 − (' + fmt(VGS) + ' V)/(' + fmt(VP) + ' V))² = ' + fmt(ID) + ' mA';
+  }
+
+  const stepNodes = '<b>V<sub>S</sub></b> = I<sub>D</sub>R<sub>S</sub> = (' + fmt(ID) + ' mA)(' + fmt(RS) + ' kΩ) = ' + fmt(VS) + ' V<br>' +
+    '<b>V<sub>D</sub></b> = V<sub>DD</sub> − I<sub>D</sub>R<sub>D</sub> = ' + fmt(VDD) + ' V − (' + fmt(ID) + ' mA)(' + fmt(RD) + ' kΩ) = ' + fmt(VD) + ' V<br>' +
+    '<b>V<sub>G</sub></b> = ' + fmt(VGnode) + ' V' + (bias === 'feedback' ? ' (= V<sub>D</sub>)' : bias === 'self' ? ' (อ้างกราวด์)' : '') + '<br>' +
+    '<b>V<sub>DS</sub></b> = V<sub>D</sub> − V<sub>S</sub> = ' + fmt(VD) + ' V − ' + fmt(VS) + ' V = ' + fmt(VDS) + ' V';
+
+  let stepRegion = '';
+  if(cutoff){
+    stepRegion = 'V<sub>GS</sub> = ' + fmt(VGS) + ' V ≤ ' + overHtml + ' = ' + fmt(overVal) + ' V → อุปกรณ์อยู่ใน <b>Cutoff</b> (I<sub>D</sub> = 0 mA); V<sub>DS</sub> = V<sub>DD</sub> = ' + fmt(VDS) + ' V';
+  } else {
+    const pass = VDS >= 0 && VDS >= overdrive - 1e-8;
+    stepRegion = 'เกณฑ์ Saturation: V<sub>DS</sub> ≥ V<sub>GS</sub> − ' + overHtml + ' และ V<sub>DS</sub> ≥ 0<br>' +
+      'V<sub>GS</sub> − ' + overHtml + ' = ' + fmt(VGS) + ' V − (' + fmt(overVal) + ' V) = ' + fmt(overdrive) + ' V<br>' +
+      'V<sub>DS</sub> = ' + fmt(VDS) + ' V ' + (pass ? '≥' : '&lt;') + ' ' + fmt(overdrive) + ' V → <b>' + (pass ? 'ผ่าน (Saturation)' : 'ไม่ผ่าน (Outside Saturation / Non-physical)') + '</b>' +
+      (family === 'JFET' && VGS > 1e-9 ? '<br>เพิ่มเติม: JFET มี V<sub>GS</sub> &gt; 0 V → ต้องเตือน Forward Gate Bias' : '');
+  }
+
+  const steps = [
+    {label:'1 · Bias Relation (แทนค่า)', body:stepBias},
+    {label:'2 · Device Equation (แทนค่า)', body:stepDevice},
+    {label:'3 · Physical Root Selection', body:rootNote},
+    {label:'4 · Node Voltages', body:stepNodes},
+    {label:'5 · Operating Region Check', body:stepRegion}
+  ];
+
+  return {
+    ok:true, caseId:caseIdFor(family,bias), family, bias,
+    params:s, A, B, VGdiv,
+    IDQ:ID, VGSQ:VGS, VDSQ:VDS, VG:VGnode, VS, VD,
+    cutoff, isQuadratic, roots, rootNote,
+    overdrive, overVal, overName,
+    status, statusText, statusSub, warnings, tags,
+    deviceEq, biasEq, steps
+  };
+}
+
+function setKpis(res){
+  const map = [
+    ['kpiId', res ? fmt(res.IDQ) : '—'],
+    ['kpiVgs', res ? fmt(res.VGSQ) : '—'],
+    ['kpiVds', res ? fmt(res.VDSQ) : '—'],
+    ['kpiVg', res ? fmt(res.VG) : '—'],
+    ['kpiVs', res ? fmt(res.VS) : '—'],
+    ['kpiVd', res ? fmt(res.VD) : '—']
+  ];
+  map.forEach(([id,val]) => { $(id).textContent = val; });
+}
+function generalEq(family,bias){
+  const isE = family === 'eMOS';
+  const deviceEq = isE
+    ? 'I<sub>D</sub> = K (V<sub>GS</sub> − V<sub>T</sub>)<sup>2</sup> เมื่อ V<sub>GS</sub> &gt; V<sub>T</sub>; I<sub>D</sub> = 0 เมื่อ V<sub>GS</sub> ≤ V<sub>T</sub>'
+    : 'I<sub>D</sub> = I<sub>DSS</sub> (1 − V<sub>GS</sub> / V<sub>P</sub>)<sup>2</sup> เมื่อ V<sub>GS</sub> ≥ V<sub>P</sub>; I<sub>D</sub> = 0 เมื่อ V<sub>GS</sub> ≤ V<sub>P</sub>';
+  const biasEq = ({
+    fixed:'V<sub>GS</sub> = V<sub>G</sub> (Source grounded, R<sub>S</sub> = 0)',
+    self:'V<sub>GS</sub> = −I<sub>D</sub> R<sub>S</sub> (V<sub>G</sub> = 0)',
+    divider:'V<sub>G</sub> = V<sub>DD</sub> · R<sub>2</sub> / (R<sub>1</sub> + R<sub>2</sub>); V<sub>GS</sub> = V<sub>G</sub> − I<sub>D</sub> R<sub>S</sub>',
+    feedback:'V<sub>G</sub> = V<sub>D</sub> = V<sub>DD</sub> − I<sub>D</sub> R<sub>D</sub>; V<sub>GS</sub> = V<sub>G</sub>'
+  })[bias];
+  return {deviceEq,biasEq};
+}
+function renderInvalid(errors, ctx){
+  const c = CASES[ctx.caseId] || CASES.EE01;
+  $('caseCode').textContent = ctx.caseId;
+  $('caseName').textContent = FAMILIES[ctx.family].label + ' · ' + BIAS_LABEL[ctx.bias];
+  const badge = $('statusBadge');
+  badge.className = 'status-badge status-invalid';
+  badge.textContent = 'WARNING (Invalid Input)';
+  $('statusSub').textContent = 'ไม่คำนวณและไม่แสดงผลเดิม';
+  const msgs = $('statusMessages');
+  msgs.className = 'status-messages is-invalid';
+  msgs.innerHTML = '<b>Invalid Input — กรุณาแก้ไขค่าเหล่านี้:</b><ul>' + errors.map(e => '<li>' + esc(e.msg) + '</li>').join('') + '</ul>';
+  setKpis(null);
+  const ge = generalEq(ctx.family, ctx.bias);
+  $('eqDevice').innerHTML = ge.deviceEq;
+  $('eqBias').innerHTML = ge.biasEq;
+  $('steps').innerHTML = '<li class="step-item" style="grid-column:1/-1"><div class="step-label">ไม่สามารถวิเคราะห์ได้</div><div class="step-body">สถานะ: <b>WARNING (Invalid Input)</b> — กรุณาแก้ไขค่าอินพุตให้ถูกต้อง จากนั้นระบบจะคำนวณ Q-point และวาดกราฟใหม่ทันที</div></li>';
+  $('chartTransfer').innerHTML = '<div class="chart-empty"><b>Invalid Input</b>ไม่สามารถวาด Device Transfer Curve + Bias Line ได้<br>กรุณาตรวจสอบค่าพารามิเตอร์</div>';
+  $('chartLoad').innerHTML = '<div class="chart-empty"><b>Invalid Input</b>ไม่สามารถวาด DC Drain Load Line ได้<br>กรุณาตรวจสอบค่าพารามิเตอร์</div>';
+  $('chartTransfer').setAttribute('aria-label','ไม่สามารถวาดกราฟได้เนื่องจาก Invalid Input');
+  $('chartLoad').setAttribute('aria-label','ไม่สามารถวาดกราฟได้เนื่องจาก Invalid Input');
+  $('transferMeta').innerHTML = '—';
+  $('loadMeta').innerHTML = '—';
+  renderSchematic({family:ctx.family,bias:ctx.bias}, null);
+  $('schematicMeta').textContent = 'Invalid Input — แก้ไขค่าเพื่อแสดงแผนภาพพร้อมค่าปัจจุบัน';
+}
+function renderValid(res){
+  $('caseCode').textContent = res.caseId;
+  $('caseName').textContent = FAMILIES[res.family].label + ' · ' + BIAS_LABEL[res.bias];
+  const badge = $('statusBadge');
+  badge.className = 'status-badge ' + (res.status === 'valid' ? 'status-valid' : res.status === 'cutoff' ? 'status-cutoff' : 'status-warning');
+  badge.textContent = res.statusText;
+  $('statusSub').textContent = res.statusSub;
+  const msgs = $('statusMessages');
+  msgs.className = 'status-messages is-' + res.status;
+  if(res.status === 'valid'){
+    const sat = res.family === 'eMOS' ? 'V<sub>DS</sub> ≥ V<sub>GS</sub> − V<sub>T</sub>' : 'V<sub>DS</sub> ≥ V<sub>GS</sub> − V<sub>P</sub>';
+    msgs.innerHTML = 'Q-point มาจากจุดตัดของ Device Transfer Curve กับ Bias Relation Line และผ่านเงื่อนไข Saturation (' + sat + ', V<sub>DS</sub> ≥ 0)';
+  } else if(res.status === 'cutoff'){
+    const th = res.family === 'eMOS' ? 'V<sub>T</sub>' : 'V<sub>P</sub>';
+    msgs.innerHTML = 'อุปกรณ์อยู่ใน <b>Cutoff</b>: V<sub>GS</sub> ≤ ' + th + ' → I<sub>D</sub> = 0 mA, V<sub>S</sub> = 0 V, V<sub>D</sub> = V<sub>DD</sub>, V<sub>DS</sub> = V<sub>DD</sub>';
+  } else {
+    msgs.innerHTML = '<b>WARNING — ผลนี้ยังไม่ได้รับการยืนยันจากเงื่อนไขแบบจำลอง:</b><ul>' + res.warnings.map(w => '<li>' + w + '</li>').join('') + '</ul>';
+  }
+  setKpis(res);
+  $('eqDevice').innerHTML = res.deviceEq;
+  $('eqBias').innerHTML = res.biasEq;
+  $('steps').innerHTML = res.steps.map(st => '<li class="step-item"><div class="step-label">' + st.label + '</div><div class="step-body">' + st.body + '</div></li>').join('');
+  renderSchematic(res, res);
+  const p = res.params;
+  $('schematicMeta').innerHTML = 'V<sub>G</sub> = ' + fmt(res.VG) + ' V &nbsp;·&nbsp; V<sub>D</sub> = ' + fmt(res.VD) + ' V &nbsp;·&nbsp; V<sub>S</sub> = ' + fmt(res.VS) + ' V &nbsp;·&nbsp; R<sub>S</sub> = ' + fmt(p.RS, 2) + ' kΩ &nbsp;·&nbsp; I<sub>G</sub> = 0 (อุดมคติ)';
+  renderTransfer(res);
+  renderLoad(res);
+}
+
+function renderSchematic(info, res){
+  const family = info.family, bias = info.bias;
+  const isE = family === 'eMOS';
+  const isJ = family === 'JFET';
+  const p = res ? res.params : null;
+  const V = (v,u,d) => p ? fmt(v, d===undefined?2:d) + ' ' + u : '—';
+  const svg = [];
+  const add = s => svg.push(s);
+  const wire = 'stroke="#334e68" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  const label = 'font-size="12.5" fill="#173a56" font-family="Tahoma,Arial,sans-serif"';
+  const small = 'font-size="11.5" fill="#5b7083" font-family="Tahoma,Arial,sans-serif"';
+  const bold = 'font-weight="700"';
+  const resRect = (x,y,w,h) => '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="2.5" fill="#fff" stroke="#274c68" stroke-width="2.2"/>';
+  add('<svg class="schematic-svg" viewBox="0 0 620 390" role="img" aria-label="แผนภาพวงจร '+esc(FAMILIES[family].label+' '+BIAS_LABEL[bias])+'">');
+  add('<rect x="0" y="0" width="620" height="390" fill="#f8fbfd"/>');
+  add('<text x="24" y="30" font-size="14" font-weight="700" fill="#0b2a43" font-family="Tahoma,Arial,sans-serif">'+esc(CASES[res ? res.caseId : caseIdFor(family,bias)].name)+'</text>');
+  // Supply rail and drain resistor
+  add('<path d="M360 56 H'+(bias==='divider'?'150':'360')+'" '+wire+'/>');
+  add('<path d="M360 56 V76" '+wire+'/>');
+  add(resRect(352,76,16,40));
+  add('<path d="M360 116 V150 H330 V168" '+wire+'/>');
+  add('<text x="372" y="48" '+label+'><tspan '+bold+'>V_DD</tspan> = '+V(p?p.VDD:0,'V')+'</text>');
+  add('<text x="382" y="101" '+label+'><tspan '+bold+'>R_D</tspan> = '+V(p?p.RD:0,'kΩ')+'</text>');
+  // Device symbol
+  if(isJ){
+    add('<line x1="330" y1="168" x2="330" y2="236" stroke="#173a56" stroke-width="3.4" stroke-linecap="round"/>');
+    add('<line x1="321" y1="178" x2="321" y2="226" stroke="#173a56" stroke-width="2.5" stroke-linecap="round"/>');
+    add('<path d="M250 202 H319" '+wire+'/>');
+    add('<polygon points="309,195 309,209 319,202" fill="#173a56"/>');
+  } else {
+    if(isE){
+      add('<line x1="330" y1="168" x2="330" y2="182" stroke="#173a56" stroke-width="3.4" stroke-linecap="round"/>');
+      add('<line x1="330" y1="191" x2="330" y2="213" stroke="#173a56" stroke-width="3.4" stroke-linecap="round"/>');
+      add('<line x1="330" y1="222" x2="330" y2="236" stroke="#173a56" stroke-width="3.4" stroke-linecap="round"/>');
+    } else {
+      add('<line x1="330" y1="168" x2="330" y2="236" stroke="#173a56" stroke-width="3.4" stroke-linecap="round"/>');
+    }
+    add('<line x1="312" y1="176" x2="312" y2="228" stroke="#173a56" stroke-width="2.5" stroke-linecap="round"/>');
+    add('<path d="M250 202 H312" '+wire+'/>');
+    // Body/substrate arrow tied to source (N-channel: arrow points toward channel)
+    add('<path d="M330 214 H350 V252" '+wire+'/>');
+    add('<polygon points="342,208 342,220 332,214" fill="#173a56"/>');
+    add('<text x="352" y="226" '+small+'>n</text>');
+  }
+  add('<text x="342" y="143" font-size="13" font-weight="700" fill="#173a56" font-family="Tahoma,Arial,sans-serif">D</text>');
+  add('<text x="305" y="192" font-size="13" font-weight="700" fill="#173a56" font-family="Tahoma,Arial,sans-serif" text-anchor="end">G</text>');
+  add('<text x="340" y="246" font-size="13" font-weight="700" fill="#173a56" font-family="Tahoma,Arial,sans-serif">S</text>');
+  // Source lead, optional RS, ground
+  if(bias === 'self' || bias === 'divider'){
+    add('<path d="M330 236 V252 H360 V272" '+wire+'/>');
+    add(resRect(352,272,16,40));
+    add('<path d="M360 312 V340" '+wire+'/>');
+    add('<text x="382" y="297" '+label+'><tspan '+bold+'>R_S</tspan> = '+V(p?p.RS:0,'kΩ')+'</text>');
+  } else {
+    add('<path d="M330 236 V252 H360 V340" '+wire+'/>');
+    add('<text x="382" y="302" '+small+'>R_S = 0 (Source grounded)</text>');
+  }
+  // Bottom ground rail and symbol
+  if(bias !== 'feedback') add('<path d="M150 340 H360" '+wire+'/>');
+  add('<path d="M360 340 V346" '+wire+'/>');
+  add('<line x1="344" y1="346" x2="376" y2="346" stroke="#334e68" stroke-width="2.2"/>');
+  add('<line x1="350" y1="352" x2="370" y2="352" stroke="#334e68" stroke-width="2.2"/>');
+  add('<line x1="355" y1="358" x2="365" y2="358" stroke="#334e68" stroke-width="2.2"/>');
+  add('<text x="384" y="356" '+small+'>0 V (GND)</text>');
+  // Left bias network
+  if(bias === 'divider'){
+    add('<path d="M150 56 V76" '+wire+'/>');
+    add(resRect(142,76,16,40));
+    add('<path d="M150 116 V202 H250" '+wire+'/>');
+    add('<circle cx="150" cy="202" r="3.4" fill="#274c68"/>');
+    add('<path d="M150 202 V218" '+wire+'/>');
+    add(resRect(142,218,16,40));
+    add('<path d="M150 258 V340" '+wire+'/>');
+    add('<text x="166" y="101" '+label+'><tspan '+bold+'>R_1</tspan> = '+V(p?p.R1:0,'kΩ')+'</text>');
+    add('<text x="166" y="243" '+label+'><tspan '+bold+'>R_2</tspan> = '+V(p?p.R2:0,'kΩ')+'</text>');
+    add('<text x="158" y="192" '+small+'>V_G</text>');
+  } else if(bias === 'fixed'){
+    const vg = p ? p.VG : 0;
+    add('<path d="M250 202 H150 V254" '+wire+'/>');
+    // Battery: polarity reflects sign of VG (long line = + terminal)
+    if(!p || vg >= 0){
+      add('<line x1="136" y1="254" x2="164" y2="254" stroke="#274c68" stroke-width="2.4"/>');
+      add('<line x1="142" y1="262" x2="158" y2="262" stroke="#274c68" stroke-width="2.4"/>');
+      add('<line x1="136" y1="270" x2="164" y2="270" stroke="#274c68" stroke-width="2.4"/>');
+      add('<line x1="142" y1="278" x2="158" y2="278" stroke="#274c68" stroke-width="2.4"/>');
+      if(p){ add('<text x="122" y="260" '+label+'>+</text><text x="122" y="286" '+label+'>−</text>'); }
+    } else {
+      add('<line x1="142" y1="254" x2="158" y2="254" stroke="#274c68" stroke-width="2.4"/>');
+      add('<line x1="136" y1="262" x2="164" y2="262" stroke="#274c68" stroke-width="2.4"/>');
+      add('<line x1="142" y1="270" x2="158" y2="270" stroke="#274c68" stroke-width="2.4"/>');
+      add('<line x1="136" y1="278" x2="164" y2="278" stroke="#274c68" stroke-width="2.4"/>');
+      add('<text x="122" y="260" '+label+'>−</text><text x="122" y="286" '+label+'>+</text>');
+    }
+    add('<path d="M150 278 V340" '+wire+'/>');
+    add('<text x="176" y="270" '+label+'><tspan '+bold+'>V_G</tspan> = '+V(p?p.VG:0,'V')+' <tspan '+small+'>(Gate Bias)</tspan></text>');
+  } else if(bias === 'self'){
+    add('<path d="M250 202 H150 V220" '+wire+'/>');
+    add(resRect(142,220,16,40));
+    add('<path d="M150 260 V340" '+wire+'/>');
+    add('<text x="166" y="240" '+label+'><tspan '+bold+'>R_G</tspan> = '+V(p?p.RG:0,'MΩ')+'</text>');
+    add('<text x="166" y="258" '+small+'>I_G = 0 (V_G = 0 V)</text>');
+  } else { // feedback
+    add('<circle cx="360" cy="150" r="3.4" fill="#274c68"/>');
+    add('<path d="M360 150 H264" '+wire+'/>');
+    add(resRect(216,142,48,16));
+    add('<path d="M216 150 H150 V202 H250" '+wire+'/>');
+    add('<text x="240" y="130" '+label+' text-anchor="middle"><tspan '+bold+'>R_G</tspan> = '+V(p?p.RG:0,'MΩ')+'</text>');
+    add('<text x="240" y="177" '+small+' text-anchor="middle">Drain→Gate feedback, I_G = 0</text>');
+  }
+  add('</svg>');
+  $('schematicWrap').innerHTML = svg.join('');
+}
+
+function niceStep(range,target){
+  if(!(range>0)) return 1;
+  const raw = range/target;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const norm = raw/mag;
+  let step;
+  if(norm <= 1) step = 1;
+  else if(norm <= 2) step = 2;
+  else if(norm <= 2.5) step = 2.5;
+  else if(norm <= 5) step = 5;
+  else step = 10;
+  return step*mag;
+}
+function axisTicks(min,max,target){
+  const step = niceStep(max-min,target);
+  const start = Math.ceil(min/step - 1e-9)*step;
+  const end = Math.floor(max/step + 1e-9)*step;
+  const ticks = [];
+  for(let v=start, i=0; v<=end + step*1e-7 && i<200; v+=step, i++){
+    ticks.push(Number(v.toFixed(10)));
+  }
+  if(!ticks.length) ticks.push(min,max);
+  return {ticks, step};
+}
+function tickDecimals(step){
+  let d = 0, s = step;
+  while(Math.abs(s - Math.round(s)) > 1e-8 && d < 6){ s *= 10; d++; }
+  return d;
+}
+function formatTick(v,step){
+  if(step >= 1e4 || step < 1e-4){
+    if(Number(v) === 0) return '0';
+    return v.toExponential(1);
+  }
+  const d = tickDecimals(step);
+  let out = v.toFixed(d);
+  if(Number(out) === 0) out = (0).toFixed(d);
+  return out;
+}
+function chartShell(o){
+  const W = 640, H = 410;
+  const x0 = 68, x1 = W - 24, y0 = 20, y1 = H - 58;
+  const X = v => x0 + (v - o.xmin)/(o.xmax - o.xmin)*(x1 - x0);
+  const Y = v => y1 - (v - o.ymin)/(o.ymax - o.ymin)*(y1 - y0);
+  const parts = [];
+  parts.push('<svg class="chart-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.aria)+'">');
+  parts.push('<defs><clipPath id="'+o.clipId+'"><rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'"/></clipPath></defs>');
+  parts.push('<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#fbfdff"/>');
+  parts.push('<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" fill="#fff" stroke="#d6e1eb" stroke-width="1"/>');
+  const xt = axisTicks(o.xmin,o.xmax,6);
+  const yt = axisTicks(o.ymin,o.ymax,5);
+  xt.ticks.forEach(v => {
+    const x = X(v);
+    if(x < x0-0.5 || x > x1+0.5) return;
+    parts.push('<line x1="'+x.toFixed(1)+'" y1="'+y0+'" x2="'+x.toFixed(1)+'" y2="'+y1+'" stroke="'+(Math.abs(v)<1e-12?'#bac9d8':'#e8eff5')+'" stroke-width="'+(Math.abs(v)<1e-12?1.2:1)+'"/>');
+    parts.push('<line x1="'+x.toFixed(1)+'" y1="'+y1+'" x2="'+x.toFixed(1)+'" y2="'+(y1+4)+'" stroke="#8ea4b8" stroke-width="1"/>');
+    parts.push('<text x="'+x.toFixed(1)+'" y="'+(y1+18)+'" text-anchor="middle" font-size="11.5" fill="#5b7083">'+formatTick(v,xt.step)+'</text>');
+  });
+  yt.ticks.forEach(v => {
+    const y = Y(v);
+    if(y < y0-0.5 || y > y1+0.5) return;
+    parts.push('<line x1="'+x0+'" y1="'+y.toFixed(1)+'" x2="'+x1+'" y2="'+y.toFixed(1)+'" stroke="'+(Math.abs(v)<1e-12?'#bac9d8':'#e8eff5')+'" stroke-width="'+(Math.abs(v)<1e-12?1.2:1)+'"/>');
+    parts.push('<line x1="'+(x0-4)+'" y1="'+y.toFixed(1)+'" x2="'+x0+'" y2="'+y.toFixed(1)+'" stroke="#8ea4b8" stroke-width="1"/>');
+    parts.push('<text x="'+(x0-8)+'" y="'+(y+4).toFixed(1)+'" text-anchor="end" font-size="11.5" fill="#5b7083">'+formatTick(v,yt.step)+'</text>');
+  });
+  parts.push('<text x="'+((x0+x1)/2).toFixed(1)+'" y="'+(H-10)+'" text-anchor="middle" font-size="12.5" font-weight="600" fill="#274c68">'+o.xlabel+'</text>');
+  parts.push('<text transform="translate(17 '+((y0+y1)/2).toFixed(1)+') rotate(-90)" text-anchor="middle" font-size="12.5" font-weight="600" fill="#274c68">'+o.ylabel+'</text>');
+  return {W,H,x0,x1,y0,y1,X,Y,parts};
+}
+function clipLineSegment(A,B,xmin,xmax,ymax){
+  // Bias/load relation: ID = (A - V)/B in data units (A in V, B in kOhm, ID in mA)
+  if(!(B > 0)) return null;
+  const cand = [];
+  const add = x => {
+    const y = (A - x)/B;
+    if(x >= xmin - 1e-8 && x <= xmax + 1e-8 && y >= -1e-8 && y <= ymax + 1e-8){
+      cand.push([x, Math.max(0, Math.min(ymax,y))]);
+    }
+  };
+  add(xmin); add(xmax); add(A); add(A - B*ymax);
+  if(cand.length < 2) return null;
+  cand.sort((a,b) => a[0]-b[0]);
+  let p1 = cand[0], p2 = cand[cand.length-1];
+  if(Math.abs(p2[0]-p1[0]) < 1e-12 && Math.abs(p2[1]-p1[1]) < 1e-12) return null;
+  return [p1,p2];
+}
+function qMarker(shell, qx, qy, label, opts){
+  const {X,Y,x0,x1,y0,y1,parts} = shell;
+  const px = X(qx), py = Y(qy);
+  parts.push('<g clip-path="url(#'+shell.clipId+')">' +
+    '<line x1="'+px.toFixed(1)+'" y1="'+py.toFixed(1)+'" x2="'+px.toFixed(1)+'" y2="'+y1+'" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="4 4" opacity=".45"/>' +
+    '<line x1="'+x0+'" y1="'+py.toFixed(1)+'" x2="'+px.toFixed(1)+'" y2="'+py.toFixed(1)+'" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="4 4" opacity=".45"/>' +
+    '</g>');
+  parts.push('<circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="10" fill="none" stroke="#dc2626" stroke-width="1.2" opacity=".25"/>');
+  parts.push('<circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="5.8" fill="#dc2626" stroke="#fff" stroke-width="2.2"/>');
+  let lx = px + 10, anchor = 'start';
+  if(px > x0 + (x1-x0)*0.68){ lx = px - 10; anchor = 'end'; }
+  if(lx < x0 + 4){ lx = x0 + 6; anchor = 'start'; }
+  let ly = py - 12;
+  if(py < y0 + 34){ ly = py + 22; }
+  parts.push('<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="'+anchor+'" font-size="11.5" font-weight="700" fill="#b42318" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">'+esc(label)+'</text>');
+}
+function renderTransfer(res){
+  const host = $('chartTransfer');
+  const p = res.params;
+  const isE = res.family === 'eMOS';
+  const isJ = res.family === 'JFET';
+  let low0, high0, extra;
+  if(isE){
+    low0 = Math.min(0, p.VT, res.VGSQ);
+    high0 = Math.max(p.VT, res.VGSQ, 0);
+    const span = Math.max(high0 - low0, 1);
+    extra = Math.max(0.6, 0.3*span);
+  } else {
+    low0 = Math.min(p.VP, res.VGSQ);
+    high0 = Math.max(0, res.VGSQ);
+    const span = Math.max(high0 - low0, 1);
+    extra = Math.max(0.5, 0.22*span);
+  }
+  const xmin = low0 - extra;
+  const xmax = high0 + extra;
+  const devId = v => {
+    if(isE) return v <= p.VT ? 0 : p.K * Math.pow(v - p.VT, 2);
+    return v <= p.VP ? 0 : p.IDSS * Math.pow(1 - v/p.VP, 2);
+  };
+  // find device-curve max in visible range
+  let maxDev = 0;
+  const N = 220;
+  for(let i=0;i<=N;i++){
+    const v = xmin + (xmax - xmin)*i/N;
+    if(isJ && v > 1e-9 && res.VGSQ <= 1e-9) continue;
+    maxDev = Math.max(maxDev, devId(v));
+  }
+  if(!isE && p.VP <= 0 && xmax >= 0) maxDev = Math.max(maxDev, p.IDSS);
+  const yMax = Math.max(maxDev, res.IDQ, 1e-6) * 1.16;
+
+  const shell = chartShell({
+    xmin, xmax, ymin:0, ymax:yMax,
+    xlabel:'V_GS (V)', ylabel:'I_D (mA)',
+    clipId:'clipA',
+    aria:'Device Transfer Curve และ Bias Relation Line พร้อม Q-point VGS '+fmt(res.VGSQ)+' V, ID '+fmt(res.IDQ)+' mA'
+  });
+  const {parts,X,Y,x0,x1,y0,y1} = shell;
+  const clip = 'clip-path="url(#clipA)"';
+
+  // Device transfer curve (piecewise cutoff + active region, crisp breakpoints)
+  const buildCurve = (a,b) => {
+    const xs = [];
+    for(let i=0;i<=160;i++) xs.push(a + (b-a)*i/160);
+    if(isE && p.VT > a && p.VT < b) xs.push(p.VT);
+    if(!isE && p.VP > a && p.VP < b) xs.push(p.VP);
+    if(0 > a && 0 < b) xs.push(0);
+    xs.sort((x,y) => x-y);
+    return xs.map(v => X(v).toFixed(1)+','+Y(devId(v)).toFixed(1)).join(' ');
+  };
+  if(isJ){
+    const solidEnd = Math.min(xmax, 0);
+    if(solidEnd > xmin) parts.push('<polyline points="'+buildCurve(xmin, solidEnd)+'" fill="none" stroke="#0f766e" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" '+clip+'/>');
+    if(xmax > 0 && res.VGSQ > 1e-9){
+      parts.push('<polyline points="'+buildCurve(0, xmax)+'" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-dasharray="7 5" opacity=".6" '+clip+'/>');
+    }
+  } else {
+    parts.push('<polyline points="'+buildCurve(xmin, xmax)+'" fill="none" stroke="'+(isE?'#0f766e':'#0f766e')+'" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" '+clip+'/>');
+  }
+
+  // Bias relation line
+  if(res.B <= 0){
+    const xv = X(res.A);
+    parts.push('<line x1="'+xv.toFixed(1)+'" y1="'+y0+'" x2="'+xv.toFixed(1)+'" y2="'+y1+'" stroke="#b45309" stroke-width="2.5" stroke-dasharray="8 5" '+clip+'/>');
+  } else {
+    const seg = clipLineSegment(res.A, res.B, xmin, xmax, yMax);
+    if(seg){
+      parts.push('<line x1="'+X(seg[0][0]).toFixed(1)+'" y1="'+Y(seg[0][1]).toFixed(1)+'" x2="'+X(seg[1][0]).toFixed(1)+'" y2="'+Y(seg[1][1]).toFixed(1)+'" stroke="#b45309" stroke-width="2.5" stroke-dasharray="8 5" stroke-linecap="round" '+clip+'/>');
+    }
+  }
+  qMarker(shell, res.VGSQ, res.IDQ, 'Q ('+fmt(res.VGSQ,2)+' V, '+fmt(res.IDQ,2)+' mA)');
+  host.innerHTML = parts.join('') + '</svg>';
+  host.setAttribute('aria-label','Device Transfer Curve และ Bias Line พร้อม Q-point');
+
+  let biasLineText;
+  if(res.B <= 0) biasLineText = 'V_GS = ' + fmt(res.A) + ' V (เส้นตั้ง)';
+  else if(res.bias === 'feedback') biasLineText = 'I_D = (V_DD − V_GS)/R_D = (' + fmt(p.VDD) + ' V − V_GS)/' + fmt(p.RD) + ' kΩ';
+  else if(res.bias === 'self') biasLineText = 'I_D = −V_GS/R_S = −V_GS/' + fmt(p.RS) + ' kΩ';
+  else biasLineText = 'I_D = (V_G − V_GS)/R_S = (' + fmt(res.VGdiv) + ' V − V_GS)/' + fmt(p.RS) + ' kΩ';
+  const deviceText = isE
+    ? 'I_D = ' + fmt(p.K) + ' mA/V² × (V_GS − ' + fmt(p.VT) + ' V)²'
+    : 'I_D = ' + fmt(p.IDSS) + ' mA × (1 − V_GS/(' + fmt(p.VP) + ' V))²';
+  let note = '<b>Device:</b> <code>' + deviceText + '</code> &nbsp;·&nbsp; <b>Bias:</b> <code>' + biasLineText + '</code> &nbsp;·&nbsp; <b>Q:</b> (' + fmt(res.VGSQ) + ' V, ' + fmt(res.IDQ) + ' mA)';
+  if(isJ && res.VGSQ > 1e-9) note += '<br>เส้นประช่วง V_GS &gt; 0 V ของ JFET อยู่นอกขอบเขต Forward Gate Bias — ใช้เพื่อเตือนเท่านั้น';
+  $('transferMeta').innerHTML = note;
+}
+function renderLoad(res){
+  const host = $('chartLoad');
+  const p = res.params;
+  const Rsum = p.RD + p.RS;
+  const lo = Math.min(0, res.VDSQ);
+  const hi = Math.max(p.VDD, res.VDSQ);
+  const span = Math.max(hi - lo, 1);
+  const xmin = lo < 0 ? lo - 0.08*span : 0;
+  const xmax = hi + (lo < 0 ? 0.08*span : 0.05*span);
+  const iMax = Math.max(p.VDD/Rsum, res.IDQ, 1e-6);
+  const yMax = iMax * 1.18;
+  const shell = chartShell({
+    xmin, xmax, ymin:0, ymax:yMax,
+    xlabel:'V_DS (V)', ylabel:'I_D (mA)',
+    clipId:'clipB',
+    aria:'DC Drain Load Line และ Q-point VDS '+fmt(res.VDSQ)+' V, ID '+fmt(res.IDQ)+' mA'
+  });
+  const {parts,X,Y,x0,x1,y0,y1} = shell;
+  const clip = 'clip-path="url(#clipB)"';
+
+  if(xmin < 0){
+    const xn = X(Math.min(0,xmax));
+    parts.push('<rect x="'+X(xmin).toFixed(1)+'" y="'+y0+'" width="'+Math.max(0,xn-X(xmin)).toFixed(1)+'" height="'+(y1-y0)+'" fill="#dc2626" opacity=".06"/>');
+    parts.push('<text x="'+(X(xmin)+7).toFixed(1)+'" y="'+(y0+16)+'" font-size="11" font-weight="700" fill="#b42318">V_DS &lt; 0 (Non-physical)</text>');
+  }
+  const seg = clipLineSegment(p.VDD, Rsum, xmin, xmax, yMax);
+  if(seg){
+    parts.push('<line x1="'+X(seg[0][0]).toFixed(1)+'" y1="'+Y(seg[0][1]).toFixed(1)+'" x2="'+X(seg[1][0]).toFixed(1)+'" y2="'+Y(seg[1][1]).toFixed(1)+'" stroke="#1d4ed8" stroke-width="2.8" stroke-linecap="round" '+clip+'/>');
+  }
+  qMarker(shell, res.VDSQ, res.IDQ, 'Q ('+fmt(res.VDSQ,2)+' V, '+fmt(res.IDQ,2)+' mA)');
+  host.innerHTML = parts.join('') + '</svg>';
+  host.setAttribute('aria-label','DC Drain Load Line และ Q-point');
+  $('loadMeta').innerHTML = '<b>Load line:</b> <code>I_D = (V_DD − V_DS)/(R_D + R_S) = (' + fmt(p.VDD) + ' V − V_DS)/' + fmt(Rsum) + ' kΩ</code> &nbsp;·&nbsp; intercepts (' + fmt(p.VDD/Rsum) + ' mA, 0 mA) และ (0 V, ' + fmt(p.VDD) + ' V) &nbsp;·&nbsp; <b>Q:</b> (' + fmt(res.VDSQ) + ' V, ' + fmt(res.IDQ) + ' mA)';
+}
+
+function renderAll(){
+  syncTopologyUI();
+  const family = $('familySelect').value;
+  const bias = $('biasSelect').value;
+  const parsed = readInputs(family,bias);
+  let res = null;
+  if(parsed.ok){
+    try { res = compute(parsed.state); }
+    catch(err){
+      parsed.ok = false;
+      parsed.errors.push({id:null,msg:'คำนวณไม่สำเร็จ: ' + err.message});
+    }
+  }
+  const errs = parsed.errors || [];
+  markInvalidFields(errs);
+  if(parsed.ok && res) renderValid(res);
+  else renderInvalid(errs, {family,bias,caseId:caseIdFor(family,bias)});
+}
+function init(){
+  buildPresetButtons();
+  $('familySelect').addEventListener('change', () => {
+    const f = $('familySelect').value;
+    let b = $('biasSelect').value;
+    if(!FAMILIES[f].biases.includes(b)) b = FAMILIES[f].biases[0];
+    applyPreset(caseIdFor(f,b));
+  });
+  $('biasSelect').addEventListener('change', () => {
+    applyPreset(caseIdFor($('familySelect').value, $('biasSelect').value));
+  });
+  document.querySelectorAll('input[data-param]').forEach(el => {
+    el.addEventListener('input', renderAll);
+  });
+  applyPreset('EE02');
+}
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+})();
+</script>
+</body>
+</html>
