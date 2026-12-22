@@ -1,4 +1,4 @@
-##FET Bias & Q-Point Analyzer
+## FET Bias & Q-Point Analyzer
 
 เว็บแอปแบบ standalone สำหรับวิเคราะห์จุดทำงานดีซีของ FET (N-channel JFET, d-MOSFET และ e-MOSFET) ครอบคลุมชุดทดสอบ **EE01–EE09** พร้อมกราฟถ่ายโอน กราฟโหลดไลน์ และแผนภาพวงจร SVG แบบเรียลไทม์
 
